@@ -1,0 +1,43 @@
+{
+  "name": "typing-pattern-ai",
+  "version": "1.0.0",
+  "description": "Framework-agnostic, zero-dependency AI module for keyboard typing pattern detection, behavioral classification, bot detection, and biometric keystroke verification.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "keywords": [
+    "keystroke-dynamics",
+    "typing-pattern",
+    "behavioral-biometrics",
+    "bot-detection",
+    "anomaly-detection",
+    "autoencoder",
+    "ai",
+    "typescript"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
