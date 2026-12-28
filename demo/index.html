@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Typing Pattern AI — Live Test Playground</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --panel-alt: #0b1220;
+        --border: #334155;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --ok: #22c55e;
+        --warn: #f59e0b;
+        --bad: #ef4444;
+        --purple: #a78bfa;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 24px;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.45;
+      }
+
+      .container {
+        max-width: 1100px;
+        margin: 0 auto;
+        display: grid;
+        gap: 16px;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.4rem;
+      }
+
+      .subtitle {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 16px;
+      }
+
+      @media (max-width: 860px) {
+        .grid-2 {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+      }
+
+      .card h2 {
+        margin: 0 0 10px 0;
+        font-size: 0.95rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+
+      .prompt-box {
+        font-size: 0.88rem;
+        color: var(--muted);
+        background: var(--panel-alt);
+        border: 1px dashed var(--border);
+        border-radius: 6px;
+        padding: 8px 10px;
+        margin-bottom: 10px;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 140px;
+        resize: vertical;
+        background: var(--panel-alt);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.95rem;
+        outline: none;
+      }
+
+      textarea:focus {
+        border-color: var(--accent);
+      }
+
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-top: 10px;
+      }
+
+      button,
+      select,
+      input[type='text'] {
+        background: var(--panel-alt);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 7px 12px;
+        font-size: 0.88rem;
+      }
+
+      button {
+        cursor: pointer;
+        font-weight: 500;
+      }
+
+      button:hover {
+        border-color: var(--accent);
+      }
+
+      button.primary {
+        background: #0284c7;
+        border-color: #0284c7;
+        color: #fff;
+      }
+
+      button.danger {
+        border-color: #7f1d1d;
+        color: #fca5a5;
+      }
+
+      .pattern-hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        letter-spacing: 0.02em;
+        background: #334155;
+        color: #fff;
+      }
+
+      .badge.steady { background: #15803d; }
+      .badge.burst { background: #0369a1; }
+      .badge.hesitant { background: #b45309; }
+      .badge.erratic { background: #b91c1c; }
+      .badge.fatigued { background: #6d28d9; }
+      .badge.synthetic_bot { background: #dc2626; }
+      .badge.insufficient_data { background: #475569; }
+
+      .status-pill {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 600;
+      }
+
+      .status-pill.verified { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+      .status-pill.uncertain { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+      .status-pill.anomaly { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+      .status-pill.unenrolled { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+
+      .kv-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+        gap: 8px;
+      }
+
+      .metric {
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 10px;
+      }
+
+      .metric .label {
+        font-size: 0.72rem;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+
+      .metric .value {
+        font-size: 1.05rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bars {
+        display: grid;
+        gap: 7px;
+      }
+
+      .bar-row {
+        display: grid;
+        grid-template-columns: 112px 1fr 48px;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.84rem;
+      }
+
+      .bar-track {
+        height: 10px;
+        background: var(--panel-alt);
+        border-radius: 999px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+      }
+
+      .bar-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--accent);
+        transition: width 120ms ease;
+      }
+
+      .bar-fill.synthetic_bot { background: var(--bad); }
+      .bar-fill.steady { background: var(--ok); }
+      .bar-fill.hesitant { background: var(--warn); }
+      .bar-fill.fatigued { background: var(--purple); }
+      .bar-fill.erratic { background: #f97316; }
+
+      .reasons {
+        margin: 10px 0 0 0;
+        padding-left: 18px;
+        font-size: 0.84rem;
+        color: var(--muted);
+      }
+
+      .history {
+        max-height: 180px;
+        overflow-y: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.78rem;
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 10px;
+      }
+
+      .history div {
+        padding: 2px 0;
+        border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+      }
+
+      .msg {
+        font-size: 0.84rem;
+        color: #7dd3fc;
+        margin-top: 8px;
+        min-height: 1.2em;
+      }
+
+      .msg.error {
+        color: #fca5a5;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div>
+          <h1>Typing Pattern AI — Live Test Playground</h1>
+          <div class="subtitle">
+            Powered by <code>dist/index.js</code> · privacyMode enabled (raw text is hashed, never saved)
+          </div>
+        </div>
+        <div class="subtitle">
+          Keys in buffer: <strong id="keyCount">0</strong> / min 8 ·
+          <a href="/confidence.html" style="color: var(--accent); text-decoration: none">Answer Confidence Tester &rarr;</a>
+        </div>
+      </header>
+
+      <div class="grid-2">
+        <section class="card">
+          <h2>Live Typing Area</h2>
+          <div class="prompt-box">
+            <strong>Try different styles:</strong> type smoothly (<em>steady</em>), fast bursts with pauses (<em>burst</em>), slowly with &gt;600ms pauses (<em>hesitant</em>), with frequent Backspace (<em>erratic</em>), holding keys longer (<em>fatigued</em>), or click <em>Simulate Bot</em>.<br />
+            Sample text: <code>the quick brown fox jumps over the lazy dog while coding fast tests</code>
+          </div>
+          <textarea
+            id="typingArea"
+            placeholder="Start typing here (updates automatically every 3 keys after 8 keys)..."
+            spellcheck="false"
+            autocomplete="off"
+          ></textarea>
+          <div class="row">
+            <button id="analyzeBtn" class="primary">Analyze Now</button>
+            <button id="simulateBotBtn">Simulate Bot</button>
+            <button id="resetBtn">Reset Session</button>
+            <button id="clearTextBtn">Clear Text</button>
+          </div>
+          <div id="statusMsg" class="msg"></div>
+        </section>
+
+        <section class="card">
+          <h2>Recognized Pattern</h2>
+          <div class="pattern-hero">
+            <div>
+              <div class="label" style="font-size: 0.72rem; color: var(--muted)">CURRENT PATTERN</div>
+              <span id="patternBadge" class="badge insufficient_data">insufficient_data</span>
+            </div>
+            <div style="text-align: right; font-size: 0.85rem">
+              <div>Confidence: <strong id="confidenceVal">0%</strong></div>
+              <div>Human: <strong id="humanVal">0%</strong> · Bot: <strong id="botVal">0%</strong></div>
+            </div>
+          </div>
+
+          <div class="bars" id="scoreBars"></div>
+          <ul class="reasons" id="reasonsList">
+            <li>Type at least 8 keys to start pattern recognition.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Biometric Enrollment &amp; Verification</h2>
+        <div class="row" style="margin-top: 0">
+          <input id="userIdInput" type="text" value="alice" placeholder="User ID" />
+          <button id="enrollBtn" class="primary">Enroll Current Typing</button>
+          <button id="verifyBtn">Verify Now</button>
+          <select id="activeUserSelect" title="Active enrolled user">
+            <option value="">(no enrolled users)</option>
+          </select>
+          <button id="exportBtn">Export JSON</button>
+          <button id="removeUserBtn" class="danger">Remove User</button>
+        </div>
+        <div id="enrollMsg" class="msg"></div>
+        <div class="kv-grid" style="margin-top: 10px">
+          <div class="metric">
+            <div class="label">Status</div>
+            <div class="value"><span id="verifyStatus" class="status-pill unenrolled">unenrolled</span></div>
+          </div>
+          <div class="metric">
+            <div class="label">Match Score</div>
+            <div class="value" id="matchScore">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Anomaly Score</div>
+            <div class="value" id="anomalyScore">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Stat Distance</div>
+            <div class="value" id="statDistance">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">AE Error</div>
+            <div class="value" id="aeError">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Cosine Sim</div>
+            <div class="value" id="cosineSim">—</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Live Keystroke Metrics</h2>
+        <div class="kv-grid">
+          <div class="metric"><div class="label">WPM</div><div class="value" id="mWpm">—</div></div>
+          <div class="metric"><div class="label">CPM</div><div class="value" id="mCpm">—</div></div>
+          <div class="metric"><div class="label">Dwell Mean</div><div class="value" id="mDwellMean">—</div></div>
+          <div class="metric"><div class="label">Dwell Std</div><div class="value" id="mDwellStd">—</div></div>
+          <div class="metric"><div class="label">DD Mean</div><div class="value" id="mDdMean">—</div></div>
+          <div class="metric"><div class="label">DD Std</div><div class="value" id="mDdStd">—</div></div>
+          <div class="metric"><div class="label">UD Mean</div><div class="value" id="mUdMean">—</div></div>
+          <div class="metric"><div class="label">Rollover</div><div class="value" id="mRollover">—</div></div>
+          <div class="metric"><div class="label">Backspace</div><div class="value" id="mBackspace">—</div></div>
+          <div class="metric"><div class="label">Pause Ratio</div><div class="value" id="mPause">—</div></div>
+          <div class="metric"><div class="label">Burstiness</div><div class="value" id="mBurst">—</div></div>
+          <div class="metric"><div class="label">Entropy</div><div class="value" id="mEntropy">—</div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Recent Analyses</h2>
+        <div id="history" class="history">
+          <div style="color: var(--muted)">Waiting for typing events…</div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module">
+      import { TypingPatternAI, attachKeyboardListener } from '../dist/index.js';
+
+      const LABELS = ['steady', 'burst', 'hesitant', 'erratic', 'fatigued', 'synthetic_bot'];
+
+      const ai = new TypingPatternAI({
+        windowSize: 20,
+        windowStride: 3,
+        minKeysForAnalysis: 8,
+        privacyMode: true,
+        autoencoderEpochs: 40,
+        seed: 42,
+      });
+
+      const el = (id) => document.getElementById(id);
+      const typingArea = el('typingArea');
+      const scoreBars = el('scoreBars');
+      const historyEl = el('history');
+      let historyHasEntries = false;
+
+      // Build score bars once
+      for (const label of LABELS) {
+        const row = document.createElement('div');
+        row.className = 'bar-row';
+        row.innerHTML = `
+          <span>${label}</span>
+          <div class="bar-track"><div id="bar-${label}" class="bar-fill ${label}"></div></div>
+          <span id="val-${label}" style="text-align:right; font-variant-numeric:tabular-nums">0%</span>
+        `;
+        scoreBars.appendChild(row);
+      }
+
+      const pct = (n) => `${Math.round((Number.isFinite(n) ? n : 0) * 100)}%`;
+      const fmtMs = (n) => (Number.isFinite(n) ? `${n.toFixed(1)} ms` : '—');
+      const fmtNum = (n, digits = 2) => (Number.isFinite(n) ? n.toFixed(digits) : '—');
+
+      function setMsg(id, text, isError = false) {
+        const node = el(id);
+        node.textContent = text;
+        node.className = isError ? 'msg error' : 'msg';
+      }
+
+      function refreshUserList() {
+        const users = ai.listUsers();
+        const active = ai.getActiveUser();
+        const select = el('activeUserSelect');
+        select.innerHTML = '';
+        if (users.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = '(no enrolled users)';
+          select.appendChild(opt);
+          return;
+        }
+        for (const u of users) {
+          const opt = document.createElement('option');
+          opt.value = u;
+          opt.textContent = u;
+          if (u === active) opt.selected = true;
+          select.appendChild(opt);
+        }
+      }
+
+      function renderAnalysis(result, source = 'live') {
+        el('keyCount').textContent = String(result.sampleKeyCount);
+
+        const c = result.classification;
+        const badge = el('patternBadge');
+        badge.textContent = c.pattern;
+        badge.className = `badge ${c.pattern}`;
+
+        el('confidenceVal').textContent = pct(c.confidence);
+        el('humanVal').textContent = pct(c.humanScore);
+        el('botVal').textContent = pct(c.botProbability);
+
+        for (const label of LABELS) {
+          const val = c.scores?.[label] ?? 0;
+          el(`bar-${label}`).style.width = `${Math.round(val * 100)}%`;
+          el(`val-${label}`).textContent = pct(val);
+        }
+
+        const reasonsList = el('reasonsList');
+        reasonsList.innerHTML = '';
+        const reasons = c.reasons && c.reasons.length > 0 ? c.reasons : ['No diagnostic notes.'];
+        for (const r of reasons) {
+          const li = document.createElement('li');
+          li.textContent = r;
+          reasonsList.appendChild(li);
+        }
+
+        const m = result.features?.metrics;
+        el('mWpm').textContent = m ? fmtNum(m.wpm, 1) : '—';
+        el('mCpm').textContent = m ? fmtNum(m.cpm, 0) : '—';
+        el('mDwellMean').textContent = m ? fmtMs(m.dwellMean) : '—';
+        el('mDwellStd').textContent = m ? fmtMs(m.dwellStd) : '—';
+        el('mDdMean').textContent = m ? fmtMs(m.ddMean) : '—';
+        el('mDdStd').textContent = m ? fmtMs(m.ddStd) : '—';
+        el('mUdMean').textContent = m ? fmtMs(m.udMean) : '—';
+        el('mRollover').textContent = m ? pct(m.rolloverRate) : '—';
+        el('mBackspace').textContent = m ? pct(m.backspaceRate) : '—';
+        el('mPause').textContent = m ? pct(m.pauseRatio) : '—';
+        el('mBurst').textContent = m ? fmtNum(m.burstiness, 2) : '—';
+        el('mEntropy').textContent = m ? fmtNum(m.timingEntropy, 2) : '—';
+
+        const v = result.verification;
+        const statusEl = el('verifyStatus');
+        if (v) {
+          statusEl.textContent = v.status;
+          statusEl.className = `status-pill ${v.status}`;
+          el('matchScore').textContent = v.status === 'unenrolled' ? '—' : pct(v.matchScore);
+          el('anomalyScore').textContent = v.status === 'unenrolled' ? '—' : pct(v.anomalyScore);
+          el('statDistance').textContent = Number.isFinite(v.statisticalDistance)
+            ? fmtNum(v.statisticalDistance, 2)
+            : '—';
+          el('aeError').textContent = fmtNum(v.autoencoderError, 4);
+          el('cosineSim').textContent = fmtNum(v.cosineSimilarity, 3);
+        } else {
+          statusEl.textContent = ai.getActiveUser() ? 'uncertain' : 'unenrolled';
+          statusEl.className = `status-pill ${ai.getActiveUser() ? 'uncertain' : 'unenrolled'}`;
+          el('matchScore').textContent = '—';
+          el('anomalyScore').textContent = '—';
+          el('statDistance').textContent = '—';
+          el('aeError').textContent = '—';
+          el('cosineSim').textContent = '—';
+        }
+
+        if (result.features) {
+          if (!historyHasEntries) {
+            historyEl.innerHTML = '';
+            historyHasEntries = true;
+          }
+          const line = document.createElement('div');
+          const ts = new Date().toLocaleTimeString();
+          const vText = v ? ` | verify=${v.status} (${pct(v.matchScore)})` : '';
+          line.textContent = `[${ts}] (${source}) keys=${result.sampleKeyCount} pattern=${c.pattern} (${pct(c.confidence)}) wpm=${fmtNum(m.wpm, 1)}${vText}`;
+          historyEl.prepend(line);
+          while (historyEl.children.length > 40) {
+            historyEl.removeChild(historyEl.lastChild);
+          }
+        }
+      }
+
+      attachKeyboardListener(ai, typingArea, {
+        onAnalysis: (result) => renderAnalysis(result, 'live'),
+      });
+
+      // Keep the buffer key counter live even between stride boundaries
+      typingArea.addEventListener('keyup', () => {
+        const res = ai.analyzePattern();
+        el('keyCount').textContent = String(res.sampleKeyCount);
+      });
+
+      ai.onAnomaly((result) => {
+        setMsg(
+          'statusMsg',
+          `Anomaly alert: pattern=${result.classification.pattern}` +
+            (result.verification ? `, verify=${result.verification.status}` : ''),
+          true,
+        );
+      });
+
+      el('analyzeBtn').addEventListener('click', () => {
+        const res = ai.analyzePattern();
+        renderAnalysis(res, 'manual');
+        setMsg('statusMsg', `Analyzed ${res.sampleKeyCount} completed keys.`);
+      });
+
+      el('resetBtn').addEventListener('click', () => {
+        ai.resetSession();
+        const res = ai.analyzePattern();
+        renderAnalysis(res, 'reset');
+        setMsg('statusMsg', 'Session buffer reset (enrolled users kept).');
+      });
+
+      el('clearTextBtn').addEventListener('click', () => {
+        typingArea.value = '';
+        typingArea.focus();
+      });
+
+      el('simulateBotBtn').addEventListener('click', () => {
+        ai.resetSession();
+        const phrase = 'the quick brown fox jumps over the lazy dog ';
+        const events = [];
+        let t = performance.now();
+        for (let i = 0; i < 24; i++) {
+          const ch = phrase[i % phrase.length];
+          events.push({ key: ch, type: 'keydown', timestamp: t, repeat: false });
+          events.push({ key: ch, type: 'keyup', timestamp: t + 45, repeat: false });
+          t += 110;
+        }
+        const res = ai.ingestBatch(events);
+        renderAnalysis(res, 'bot-sim');
+        setMsg('statusMsg', 'Injected 24 uniform synthetic macro keystrokes (45ms dwell, 110ms DD).');
+      });
+
+      el('enrollBtn').addEventListener('click', () => {
+        const userId = el('userIdInput').value.trim();
+        try {
+          const enrollment = ai.enroll(userId);
+          ai.setActiveUser(userId);
+          refreshUserList();
+          const lossText = enrollment.trainingLoss
+            ? `, AE loss ${enrollment.trainingLoss.initialLoss.toFixed(4)} → ${enrollment.trainingLoss.finalLoss.toFixed(4)}`
+            : '';
+          setMsg(
+            'enrollMsg',
+            `Enrolled "${enrollment.userId}" using ${enrollment.windowCount} windows${lossText}. Reset session and type again to verify!`,
+          );
+          renderAnalysis(ai.analyzePattern(userId), 'enroll');
+        } catch (err) {
+          setMsg('enrollMsg', err instanceof Error ? err.message : String(err), true);
+        }
+      });
+
+      el('verifyBtn').addEventListener('click', () => {
+        const userId = el('activeUserSelect').value || el('userIdInput').value.trim();
+        const res = ai.analyzePattern(userId || undefined);
+        renderAnalysis(res, 'verify');
+      });
+
+      el('activeUserSelect').addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (val) {
+          ai.setActiveUser(val);
+          setMsg('enrollMsg', `Active user set to "${val}".`);
+          renderAnalysis(ai.analyzePattern(val), 'switch');
+        }
+      });
+
+      el('removeUserBtn').addEventListener('click', () => {
+        const val = el('activeUserSelect').value;
+        if (!val) return;
+        ai.removeUser(val);
+        refreshUserList();
+        setMsg('enrollMsg', `Removed user "${val}".`);
+        renderAnalysis(ai.analyzePattern(), 'remove');
+      });
+
+      el('exportBtn').addEventListener('click', () => {
+        const json = ai.exportJSON();
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'typing-pattern-model.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        setMsg('enrollMsg', `Exported privacy-safe model JSON (${json.length} bytes).`);
+      });
+    </script>
+  </body>
+</html>

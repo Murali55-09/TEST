@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Typing Pattern AI — Answer Confidence vs. Nervousness</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --panel-alt: #0b1220;
+        --border: #334155;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --confident: #22c55e;
+        --neutral: #60a5fa;
+        --hesitant: #f59e0b;
+        --nervous: #ef4444;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        padding: 24px;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.45;
+      }
+
+      .container {
+        max-width: 1080px;
+        margin: 0 auto;
+        display: grid;
+        gap: 16px;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+
+      h1 { margin: 0; font-size: 1.35rem; }
+      .subtitle { color: var(--muted); font-size: 0.88rem; }
+      a { color: var(--accent); text-decoration: none; font-size: 0.9rem; }
+      a:hover { text-decoration: underline; }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 16px;
+      }
+
+      @media (max-width: 860px) {
+        .grid-2 { grid-template-columns: 1fr; }
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+      }
+
+      .card h2 {
+        margin: 0 0 10px 0;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+
+      .question-box {
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--accent);
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        font-size: 1.02rem;
+        font-weight: 500;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 120px;
+        resize: vertical;
+        background: var(--panel-alt);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.95rem;
+        outline: none;
+      }
+
+      textarea:focus { border-color: var(--accent); }
+
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-top: 10px;
+      }
+
+      button, input[type='text'] {
+        background: var(--panel-alt);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 7px 12px;
+        font-size: 0.88rem;
+      }
+
+      button { cursor: pointer; font-weight: 500; }
+      button:hover { border-color: var(--accent); }
+      button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+      button.success { background: #15803d; border-color: #15803d; color: #fff; }
+
+      .gauge-wrap {
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+      }
+
+      .gauge-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: #fff;
+        background: #475569;
+      }
+
+      .badge.confident { background: #15803d; }
+      .badge.neutral { background: #2563eb; }
+      .badge.hesitant { background: #b45309; }
+      .badge.nervous { background: #dc2626; }
+      .badge.insufficient_data { background: #475569; }
+
+      .spectrum {
+        position: relative;
+        height: 14px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #22c55e 0%, #60a5fa 38%, #f59e0b 65%, #ef4444 100%);
+      }
+
+      .marker {
+        position: absolute;
+        top: -4px;
+        width: 6px;
+        height: 22px;
+        background: #fff;
+        border: 1px solid #0f172a;
+        border-radius: 3px;
+        transform: translateX(-50%);
+        transition: left 140ms ease;
+      }
+
+      .spectrum-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.72rem;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+
+      .bars { display: grid; gap: 7px; }
+      .bar-row {
+        display: grid;
+        grid-template-columns: 120px 1fr 46px;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.82rem;
+      }
+      .bar-track {
+        height: 9px;
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--hesitant);
+        transition: width 120ms ease;
+      }
+
+      .kv-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+        gap: 8px;
+      }
+
+      .metric {
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 10px;
+      }
+      .metric .label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+      .metric .value { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+      .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .tag {
+        font-size: 0.76rem;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        color: var(--muted);
+      }
+      .tag.warn { border-color: #dc2626; color: #fca5a5; }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.84rem;
+      }
+      th, td {
+        text-align: left;
+        padding: 7px 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      th { color: var(--muted); font-weight: 600; }
+
+      .msg { font-size: 0.84rem; color: #7dd3fc; margin-top: 8px; min-height: 1.2em; }
+      .msg.error { color: #fca5a5; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div>
+          <h1>Answer Confidence vs. Nervousness Tester</h1>
+          <div class="subtitle">
+            Behavioral fluency, hesitation, and revision analysis (privacy-safe — no raw text stored)
+          </div>
+        </div>
+        <a href="/">&larr; Back to Pattern Playground</a>
+      </header>
+
+      <section class="card">
+        <h2>Step 1 (Optional): Calm Personal Baseline Calibration</h2>
+        <div class="subtitle" style="margin-bottom: 8px">
+          Calibrating lets the model compare answers against <em>your</em> normal speed so a naturally slow typist isn't flagged as nervous.
+        </div>
+        <div class="question-box" style="font-size: 0.9rem">
+          Calm warm-up prompt: <code>I am typing comfortably at my normal everyday speed while answering this simple check.</code>
+        </div>
+        <textarea id="baselineInput" style="min-height: 76px" placeholder="Type the warm-up sentence comfortably (~60+ keys), then click Save Baseline..." spellcheck="false"></textarea>
+        <div class="row">
+          <input id="userIdInput" type="text" value="candidate" placeholder="User ID" />
+          <button id="saveBaselineBtn" class="success">Save Baseline</button>
+          <button id="clearBaselineBtn">Use Uncalibrated Defaults</button>
+        </div>
+        <div id="baselineMsg" class="msg"></div>
+      </section>
+
+      <div class="grid-2">
+        <section class="card">
+          <h2>Step 2: Answer a Question Live</h2>
+          <div id="questionText" class="question-box">Click "Start / Next Question" to begin timing thinking latency (TTFK).</div>
+          <textarea
+            id="answerInput"
+            placeholder="Start typing your answer here..."
+            spellcheck="false"
+            autocomplete="off"
+          ></textarea>
+          <div class="row">
+            <button id="startBtn" class="primary">Start / Next Question</button>
+            <button id="submitBtn" class="success">Submit Answer</button>
+            <button id="resetAnswerBtn">Restart Same Question</button>
+          </div>
+          <div id="answerMsg" class="msg"></div>
+        </section>
+
+        <section class="card">
+          <h2>Confidence ↔ Nervousness Assessment</h2>
+          <div class="gauge-wrap">
+            <div class="gauge-header">
+              <div>
+                <div style="font-size: 0.72rem; color: var(--muted)">ESTIMATED STATE</div>
+                <span id="labelBadge" class="badge insufficient_data">insufficient_data</span>
+              </div>
+              <div style="text-align: right; font-size: 0.86rem">
+                <div>Confident: <strong id="confidentPct">—</strong> · Nervous: <strong id="nervousPct">—</strong></div>
+                <div class="subtitle">Mode: <strong id="calStatus">uncalibrated</strong></div>
+              </div>
+            </div>
+            <div class="spectrum">
+              <div id="marker" class="marker" style="left: 50%"></div>
+            </div>
+            <div class="spectrum-labels">
+              <span>Confident (0%)</span>
+              <span>Neutral</span>
+              <span>Hesitant</span>
+              <span>Nervous (100%)</span>
+            </div>
+          </div>
+
+          <div class="bars" id="subBars"></div>
+          <div class="tags" id="reasonsTags">
+            <span class="tag">Type at least 8 keys to evaluate confidence.</span>
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Answer-Level Signals</h2>
+        <div class="kv-grid">
+          <div class="metric"><div class="label">Keys Recorded</div><div class="value" id="mKeys">0</div></div>
+          <div class="metric"><div class="label">Thinking Latency</div><div class="value" id="mTtfk">—</div></div>
+          <div class="metric"><div class="label">Pre-Submit Gap</div><div class="value" id="mPreSubmit">—</div></div>
+          <div class="metric"><div class="label">BS Bursts (≥3)</div><div class="value" id="mBsBursts">0</div></div>
+          <div class="metric"><div class="label">Max BS Run</div><div class="value" id="mMaxBs">0</div></div>
+          <div class="metric"><div class="label">Nav Edits</div><div class="value" id="mNavEdits">0</div></div>
+          <div class="metric"><div class="label">Short Pauses</div><div class="value" id="mShortPauses">0</div></div>
+          <div class="metric"><div class="label">Deep Pauses</div><div class="value" id="mDeepPauses">0</div></div>
+          <div class="metric"><div class="label">Post-Del Pauses</div><div class="value" id="mPostDelPauses">0</div></div>
+          <div class="metric"><div class="label">Max Pause</div><div class="value" id="mMaxPause">—</div></div>
+          <div class="metric"><div class="label">Tempo Drift</div><div class="value" id="mDrift">1.00×</div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Submitted Answers Comparison</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Question</th>
+              <th>Label</th>
+              <th>Confident</th>
+              <th>Nervous</th>
+              <th>TTFK</th>
+              <th>Pre-Submit</th>
+              <th>BS Bursts</th>
+              <th>Deep Pauses</th>
+              <th>Calibrated</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="10" style="color: var(--muted)">Submit answers to compare them side by side.</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <script type="module">
+      import { TypingPatternAI, fromKeyboardEvent } from '../dist/index.js';
+
+      const QUESTIONS = [
+        'What is your favorite food and why?',
+        'Explain in one sentence what a variable is in programming.',
+        'What happens to water when it reaches 100°C at sea level?',
+        'Describe a recent tricky bug or problem you solved and how you fixed it.',
+        'Why might two identical algorithms have very different runtimes in practice?',
+        'What is 17 × 24, and briefly explain how you calculated it mentally?',
+      ];
+
+      const SUB_LABELS = [
+        ['pauseBurden', 'Pause Burden'],
+        ['revisionBurden', 'Revision Burden'],
+        ['motorTension', 'Motor Tension'],
+        ['instability', 'Instability'],
+        ['latencyBurden', 'Latency Burden'],
+        ['baselineShift', 'Baseline Shift'],
+      ];
+
+      const ai = new TypingPatternAI({
+        windowSize: 30,
+        windowStride: 3,
+        minKeysForAnalysis: 8,
+        privacyMode: true,
+        autoencoderEpochs: 35,
+        seed: 42,
+      });
+
+      const baselineAi = new TypingPatternAI({
+        windowSize: 20,
+        windowStride: 4,
+        minKeysForAnalysis: 8,
+        privacyMode: true,
+        seed: 42,
+      });
+
+      const el = (id) => document.getElementById(id);
+      const subBars = el('subBars');
+      const answerInput = el('answerInput');
+      const baselineInput = el('baselineInput');
+      const historyBody = el('historyBody');
+
+      for (const [key, label] of SUB_LABELS) {
+        const row = document.createElement('div');
+        row.className = 'bar-row';
+        row.innerHTML = `
+          <span>${label}</span>
+          <div class="bar-track"><div id="sub-${key}" class="bar-fill"></div></div>
+          <span id="subv-${key}" style="text-align:right; font-variant-numeric:tabular-nums">0%</span>
+        `;
+        subBars.appendChild(row);
+      }
+
+      const pct = (v) => `${Math.round((Number.isFinite(v) ? v : 0) * 100)}%`;
+      const fmtMs = (v) => (v !== null && Number.isFinite(v) ? `${Math.round(v)} ms` : '—');
+
+      let qIdx = -1;
+      let submittedCount = 0;
+      let calibratedUserId = null;
+
+      function setMsg(id, text, isError = false) {
+        const node = el(id);
+        node.textContent = text;
+        node.className = isError ? 'msg error' : 'msg';
+      }
+
+      function renderAssessment(res) {
+        const badge = el('labelBadge');
+        badge.textContent = res.label;
+        badge.className = `badge ${res.label}`;
+
+        el('confidentPct').textContent = res.label === 'insufficient_data' ? '—' : pct(res.confidenceScore);
+        el('nervousPct').textContent = res.label === 'insufficient_data' ? '—' : pct(res.nervousnessScore);
+        el('calStatus').textContent = res.calibrated ? `calibrated (${calibratedUserId})` : 'uncalibrated';
+        el('marker').style.left = `${Math.round((res.label === 'insufficient_data' ? 0.5 : res.nervousnessScore) * 100)}%`;
+
+        for (const [key] of SUB_LABELS) {
+          const val = res.subScores[key] ?? 0;
+          el(`sub-${key}`).style.width = `${Math.round(val * 100)}%`;
+          el(`subv-${key}`).textContent = pct(val);
+        }
+
+        const sm = res.sessionMetrics;
+        el('mKeys').textContent = String(sm.totalKeydowns);
+        el('mTtfk').textContent = fmtMs(sm.timeToFirstKeyMs);
+        el('mPreSubmit').textContent = fmtMs(sm.preSubmitDelayMs);
+        el('mBsBursts').textContent = String(sm.backspaceBurstCount);
+        el('mMaxBs').textContent = String(sm.maxBackspaceBurst);
+        el('mNavEdits').textContent = String(sm.navigationEditCount);
+        el('mShortPauses').textContent = String(sm.shortPauseCount);
+        el('mDeepPauses').textContent = String(sm.deepPauseCount);
+        el('mPostDelPauses').textContent = String(sm.postDeletionPauseCount);
+        el('mMaxPause').textContent = sm.maxPauseMs > 0 ? fmtMs(sm.maxPauseMs) : '—';
+        el('mDrift').textContent = `${sm.tempoDriftRatio.toFixed(2)}×`;
+
+        const tags = el('reasonsTags');
+        tags.innerHTML = '';
+        for (const r of res.reasons) {
+          const span = document.createElement('span');
+          span.className = r === 'synthetic_bot_warning' ? 'tag warn' : 'tag';
+          span.textContent = r;
+          tags.appendChild(span);
+        }
+      }
+
+      // Baseline event capture
+      const handleBaselineKey = (e) => {
+        const ks = fromKeyboardEvent(e);
+        if (ks) baselineAi.recordEvent(ks);
+      };
+      baselineInput.addEventListener('keydown', handleBaselineKey);
+      baselineInput.addEventListener('keyup', handleBaselineKey);
+
+      el('saveBaselineBtn').addEventListener('click', () => {
+        const userId = el('userIdInput').value.trim() || 'candidate';
+        try {
+          const snapshot = baselineAi.enroll(userId);
+          // Transfer baseline into main ai instance
+          ai.importModel(baselineAi.exportModel());
+          ai.setActiveUser(userId);
+          calibratedUserId = userId;
+          setMsg('baselineMsg', `Baseline saved for "${userId}" (${snapshot.windowCount} windows). Now answer questions below!`);
+          renderAssessment(ai.assessConfidence(userId));
+        } catch (err) {
+          setMsg('baselineMsg', err instanceof Error ? err.message : String(err), true);
+        }
+      });
+
+      el('clearBaselineBtn').addEventListener('click', () => {
+        if (calibratedUserId) ai.removeUser(calibratedUserId);
+        calibratedUserId = null;
+        ai.setActiveUser(null);
+        baselineAi.resetSession();
+        baselineInput.value = '';
+        setMsg('baselineMsg', 'Switched to uncalibrated population defaults.');
+        renderAssessment(ai.assessConfidence());
+      });
+
+      function startQuestion(next) {
+        if (next) qIdx = (qIdx + 1) % QUESTIONS.length;
+        else if (qIdx < 0) qIdx = 0;
+        el('questionText').textContent = `Q${qIdx + 1}: ${QUESTIONS[qIdx]}`;
+        answerInput.value = '';
+        ai.startAnswer(performance.now());
+        renderAssessment(ai.assessConfidence(calibratedUserId || undefined));
+        setMsg('answerMsg', 'Timer started! Type your answer naturally, then click Submit Answer.');
+        answerInput.focus();
+      }
+
+      el('startBtn').addEventListener('click', () => startQuestion(true));
+      el('resetAnswerBtn').addEventListener('click', () => startQuestion(false));
+
+      const handleAnswerKey = (e) => {
+        const ks = fromKeyboardEvent(e);
+        if (!ks) return;
+        ai.recordEvent(ks);
+        if (e.type === 'keyup') {
+          renderAssessment(ai.assessConfidence(calibratedUserId || undefined));
+        }
+      };
+      answerInput.addEventListener('keydown', handleAnswerKey);
+      answerInput.addEventListener('keyup', handleAnswerKey);
+
+      el('submitBtn').addEventListener('click', () => {
+        const res = ai.finishAnswer(calibratedUserId || undefined, performance.now());
+        renderAssessment(res);
+        if (res.label === 'insufficient_data') {
+          setMsg('answerMsg', 'Type at least 8 keys before submitting.', true);
+          return;
+        }
+        submittedCount += 1;
+        if (submittedCount === 1) historyBody.innerHTML = '';
+        const tr = document.createElement('tr');
+        const qLabel = qIdx >= 0 ? QUESTIONS[qIdx].slice(0, 38) + (QUESTIONS[qIdx].length > 38 ? '…' : '') : '(custom)';
+        tr.innerHTML = `
+          <td>${submittedCount}</td>
+          <td>${qLabel}</td>
+          <td><span class="badge ${res.label}" style="font-size:0.78rem; padding:2px 8px">${res.label}</span></td>
+          <td>${pct(res.confidenceScore)}</td>
+          <td>${pct(res.nervousnessScore)}</td>
+          <td>${fmtMs(res.sessionMetrics.timeToFirstKeyMs)}</td>
+          <td>${fmtMs(res.sessionMetrics.preSubmitDelayMs)}</td>
+          <td>${res.sessionMetrics.backspaceBurstCount}</td>
+          <td>${res.sessionMetrics.deepPauseCount}</td>
+          <td>${res.calibrated ? 'yes' : 'no'}</td>
+        `;
+        historyBody.prepend(tr);
+        setMsg('answerMsg', `Submitted! Assessed as "${res.label}" (confident ${pct(res.confidenceScore)}, nervous ${pct(res.nervousnessScore)}).`);
+      });
+
+      // Start timer immediately so typing right away still works
+      ai.startAnswer(performance.now());
+    </script>
+  </body>
+</html>
